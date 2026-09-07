@@ -1,0 +1,46 @@
+file,participant,exercise,trial,segment_id,phase,label,start_sample,end_sample,start_sec,end_sec,expected_end_sample,expected_end_sec,status,note
+P02 1-L06.csv,P02,1,1,1,action,resting_baseline,0,61440,0.000000,120.000000,61440,120.000000,complete,Ngồi yên 2 phút
+P02 1-L06.csv,P02,1,1,2,extra,extra_after_protocol,61440,62464,120.000000,122.000000,,,extra_after_protocol,Dư 2.000000 giây sau thời lượng chuẩn
+P02 2 L1-L06.csv,P02,2,1,1,reference,standing_still,0,15360,0.000000,30.000000,15360,30.000000,complete,Đứng yên tham chiếu
+P02 2 L1-L06.csv,P02,2,1,2,action,right_arm_swing,15360,30720,30.000000,60.000000,30720,60.000000,complete,Vung tay phải
+P02 2 L1-L06.csv,P02,2,1,3,recovery,resting,30720,60380,60.000000,117.929688,61440,120.000000,truncated_at_end,Thiếu 2.070312 giây ở cuối đoạn nghỉ
+P02 2 L2-L06.csv,P02,2,2,1,reference,standing_still,0,15360,0.000000,30.000000,15360,30.000000,complete,Đứng yên tham chiếu
+P02 2 L2-L06.csv,P02,2,2,2,action,right_arm_swing,15360,30720,30.000000,60.000000,30720,60.000000,complete,Vung tay phải
+P02 2 L2-L06.csv,P02,2,2,3,recovery,resting,30720,60130,60.000000,117.441406,61440,120.000000,truncated_at_end,Thiếu 2.558594 giây ở cuối đoạn nghỉ
+P02 2 L3 -L06.csv,P02,2,3,1,reference,standing_still,0,15360,0.000000,30.000000,15360,30.000000,complete,Đứng yên tham chiếu
+P02 2 L3 -L06.csv,P02,2,3,2,action,right_arm_swing,15360,30720,30.000000,60.000000,30720,60.000000,complete,Vung tay phải
+P02 2 L3 -L06.csv,P02,2,3,3,recovery,resting,30720,60512,60.000000,118.187500,61440,120.000000,truncated_at_end,Thiếu 1.812500 giây ở cuối đoạn nghỉ
+P02 3 L1-L06.csv,P02,3,1,1,reference,standing_still,0,15360,0.000000,30.000000,15360,30.000000,complete,Đứng yên tham chiếu
+P02 3 L1-L06.csv,P02,3,1,2,action,left_arm_swing,15360,30720,30.000000,60.000000,30720,60.000000,complete,Vung tay trái
+P02 3 L1-L06.csv,P02,3,1,3,recovery,resting,30720,60104,60.000000,117.390625,61440,120.000000,truncated_at_end,Thiếu 2.609375 giây ở cuối đoạn nghỉ
+P02 3 L2 -L06.csv,P02,3,2,1,reference,standing_still,0,15360,0.000000,30.000000,15360,30.000000,complete,Đứng yên tham chiếu
+P02 3 L2 -L06.csv,P02,3,2,2,action,left_arm_swing,15360,30720,30.000000,60.000000,30720,60.000000,complete,Vung tay trái
+P02 3 L2 -L06.csv,P02,3,2,3,recovery,resting,30720,60214,60.000000,117.605469,61440,120.000000,truncated_at_end,Thiếu 2.394531 giây ở cuối đoạn nghỉ
+P02 3 L3-L06.csv,P02,3,3,1,reference,standing_still,0,15360,0.000000,30.000000,15360,30.000000,complete,Đứng yên tham chiếu
+P02 3 L3-L06.csv,P02,3,3,2,action,left_arm_swing,15360,30720,30.000000,60.000000,30720,60.000000,complete,Vung tay trái
+P02 3 L3-L06.csv,P02,3,3,3,recovery,resting,30720,60354,60.000000,117.878906,61440,120.000000,truncated_at_end,Thiếu 2.121094 giây ở cuối đoạn nghỉ
+P02 4 L1 -L06.csv,P02,4,1,1,reference,sitting_still,0,15360,0.000000,30.000000,15360,30.000000,complete,Ngồi yên tham chiếu
+P02 4 L1 -L06.csv,P02,4,1,2,action,sit_to_stand,15360,20480,30.000000,40.000000,20480,40.000000,complete,Đứng lên và giữ tư thế đứng
+P02 4 L1 -L06.csv,P02,4,1,3,recovery,resting,20480,50264,40.000000,98.171875,51200,100.000000,truncated_at_end,Thiếu 1.828125 giây ở cuối đoạn nghỉ
+P02 4 L2-L06.csv,P02,4,2,1,reference,sitting_still,0,15360,0.000000,30.000000,15360,30.000000,complete,Ngồi yên tham chiếu
+P02 4 L2-L06.csv,P02,4,2,2,action,sit_to_stand,15360,20480,30.000000,40.000000,20480,40.000000,complete,Đứng lên và giữ tư thế đứng
+P02 4 L2-L06.csv,P02,4,2,3,recovery,resting,20480,50230,40.000000,98.105469,51200,100.000000,truncated_at_end,Thiếu 1.894531 giây ở cuối đoạn nghỉ
+P02 4 L3-L06.csv,P02,4,3,1,reference,sitting_still,0,15360,0.000000,30.000000,15360,30.000000,complete,Ngồi yên tham chiếu
+P02 4 L3-L06.csv,P02,4,3,2,action,sit_to_stand,15360,20480,30.000000,40.000000,20480,40.000000,complete,Đứng lên và giữ tư thế đứng
+P02 4 L3-L06.csv,P02,4,3,3,recovery,resting,20480,50264,40.000000,98.171875,51200,100.000000,truncated_at_end,Thiếu 1.828125 giây ở cuối đoạn nghỉ
+P02 5 L1-L06.csv,P02,5,1,1,reference,standing_still,0,15360,0.000000,30.000000,15360,30.000000,complete,Đứng yên tham chiếu
+P02 5 L1-L06.csv,P02,5,1,2,action,walking,15360,46080,30.000000,90.000000,46080,90.000000,complete,Đi bộ bình thường
+P02 5 L1-L06.csv,P02,5,1,3,recovery,resting,46080,75328,90.000000,147.125000,76800,150.000000,truncated_at_end,Thiếu 2.875000 giây ở cuối đoạn nghỉ
+P02 5 L2-L06.csv,P02,5,2,1,reference,standing_still,0,15360,0.000000,30.000000,15360,30.000000,complete,Đứng yên tham chiếu
+P02 5 L2-L06.csv,P02,5,2,2,action,walking,15360,46080,30.000000,90.000000,46080,90.000000,complete,Đi bộ bình thường
+P02 5 L2-L06.csv,P02,5,2,3,recovery,resting,46080,76140,90.000000,148.710938,76800,150.000000,truncated_at_end,Thiếu 1.289062 giây ở cuối đoạn nghỉ
+P02 5 L3-L06.csv,P02,5,3,1,reference,standing_still,0,15360,0.000000,30.000000,15360,30.000000,complete,Đứng yên tham chiếu
+P02 5 L3-L06.csv,P02,5,3,2,action,walking,15360,46080,30.000000,90.000000,46080,90.000000,complete,Đi bộ bình thường
+P02 5 L3-L06.csv,P02,5,3,3,recovery,resting,46080,75270,90.000000,147.011719,76800,150.000000,truncated_at_end,Thiếu 2.988281 giây ở cuối đoạn nghỉ
+P02 6 L1-L06.csv,P02,6,1,1,reference,sitting_still,0,5120,0.000000,10.000000,5120,10.000000,complete,Ngồi yên tham chiếu
+P02 6 L1-L06.csv,P02,6,1,2,action,deep_breathing,5120,20480,10.000000,40.000000,20480,40.000000,complete,Thở sâu theo nhịp
+P02 6 L1-L06.csv,P02,6,1,3,recovery,normal_breathing,20480,25600,40.000000,50.000000,25600,50.000000,complete,Thở bình thường 10 giây
+P02 6 L1-L06.csv,P02,6,1,4,extra,extra_after_protocol,25600,26656,50.000000,52.062500,,,extra_after_protocol,Dư 2.062500 giây sau thời lượng chuẩn
+P02 6 L2-L06.csv,P02,6,2,1,reference,sitting_still,0,5120,0.000000,10.000000,5120,10.000000,complete,Ngồi yên tham chiếu
+P02 6 L2-L06.csv,P02,6,2,2,action,deep_breathing,5120,20480,10.000000,40.000000,20480,40.000000,complete,Thở sâu theo nhịp
+P02 6 L2-L06.csv,P02,6,2,3,recovery,normal_breathing,20480,24698,40.000000,48.238281,25600,50.000000,truncated_at_end,Thiếu 1.761719 giây ở cuối đoạn thở bình thường
