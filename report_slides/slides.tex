@@ -1,0 +1,477 @@
+% =====================================================================
+%  Báo cáo: Lọc nhiễu chuyển động ECG trên bộ dữ liệu GUDB
+%  Biên dịch: pdfLaTeX (mặc định trên Overleaf). Hình nằm trong figures/.
+%  Muốn hiện ghi chú lời nói khi trình chiếu 2 màn hình: bỏ dấu % ở dòng
+%  \setbeameroption{show notes on second screen=right} bên dưới.
+% =====================================================================
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage[utf8]{vietnam}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amssymb}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric}
+% \usepackage{pgfpages}
+% \setbeameroption{show notes on second screen=right}
+
+% ---------- Màu (giống màu trong các hình) ----------
+\definecolor{ink}{HTML}{1F2328}
+\definecolor{muted}{HTML}{52514E}
+\definecolor{accent}{HTML}{2A78D6}   % RLS
+\definecolor{cRaw}{HTML}{8A8985}
+\definecolor{cRLS}{HTML}{2A78D6}
+\definecolor{cWav}{HTML}{EB6834}
+\definecolor{cAcc}{HTML}{1BAF7A}
+\definecolor{cSyn}{HTML}{EDA100}
+\definecolor{cGate}{HTML}{6250D6}
+\definecolor{good}{HTML}{0F7B3A}
+\definecolor{bad}{HTML}{C0362C}
+\definecolor{boxbg}{HTML}{EEF4FC}
+
+% ---------- Giao diện tối giản ----------
+\usetheme{default}
+\setbeamertemplate{navigation symbols}{}
+\setbeamercolor{normal text}{fg=ink}
+\setbeamercolor{frametitle}{fg=accent}
+\setbeamercolor{title}{fg=accent}
+\setbeamercolor{structure}{fg=accent}
+\setbeamerfont{frametitle}{series=\bfseries,size=\Large}
+\setbeamertemplate{itemize items}{\color{accent}$\bullet$}
+\setbeamertemplate{footline}{%
+  \hfill{\color{muted}\scriptsize\insertframenumber\,/\,\inserttotalframenumber}\hspace*{1.2em}\vspace*{0.8em}}
+
+% Hộp "ý chính" ở cuối slide
+\newcommand{\ychinh}[1]{%
+  \vfill
+  \begin{tikzpicture}
+    \node[fill=boxbg,rounded corners=3pt,inner sep=7pt,text width=0.93\textwidth,align=left]
+      {\textbf{\color{accent}Ý chính:} #1};
+  \end{tikzpicture}}
+\newcommand{\up}{{\color{good}$\blacktriangle$}}
+\newcommand{\down}{{\color{bad}$\blacktriangledown$}}
+
+\title{Lọc nhiễu chuyển động trong tín hiệu ECG}
+\subtitle{Áp dụng RLS và Wavelet lên bộ dữ liệu công khai GUDB,\\
+          và cải tiến RLS bằng tham chiếu gia tốc kế có cổng vận động}
+\author{Trần Hải My}
+\institute{Nghiên cứu khoa học -- ECG/PPG}
+\date{\today}
+
+\begin{document}
+
+% =====================================================================
+\begin{frame}
+  \titlepage
+\end{frame}
+
+% =====================================================================
+\begin{frame}{Nội dung}
+  \begin{enumerate}\setlength\itemsep{0.7em}
+    \item Bài toán và bộ dữ liệu GUDB
+    \item Hai bộ lọc có sẵn: RLS và Wavelet
+    \item Cách đánh giá chất lượng lọc
+    \item Kết quả trên GUDB và phát hiện về nhiễu điện lưới 50\,Hz
+    \item Cải tiến: RLS dùng gia tốc kế làm tham chiếu
+    \item Cổng vận động: chỉ dùng gia tốc kế khi vận động mạnh
+    \item Kết luận và hướng phát triển
+  \end{enumerate}
+\end{frame}
+
+% =====================================================================
+\section{Bài toán và dữ liệu}
+\begin{frame}{Bài toán: nhiễu chuyển động trong ECG}
+  \begin{columns}[T]
+    \begin{column}{0.55\textwidth}
+      \begin{itemize}\setlength\itemsep{0.6em}
+        \item Khi người đo \textbf{cử động} (đi, chạy, vung tay), điện cực bị xê dịch
+              $\rightarrow$ ECG bị \textbf{trôi đường nền} và \textbf{méo dạng}.
+        \item Nhiễu này nằm cùng dải tần với ECG $\rightarrow$ lọc thông thường khó loại bỏ.
+        \item Hệ quả: đo nhịp tim sai, khó phân tích hình dạng sóng.
+      \end{itemize}
+      \vspace{0.6em}
+      \textbf{Mục tiêu của phần này}
+      \begin{itemize}
+        \item Kiểm tra các bộ lọc đã xây dựng trên dữ liệu P02 có hoạt động tốt
+              trên \textbf{dữ liệu công khai, nhiều người} hay không.
+        \item Thử cải tiến bằng \textbf{cảm biến gia tốc}.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.43\textwidth}
+      \includegraphics[width=\linewidth]{figures/example_jogging.pdf}\\
+      {\scriptsize\color{muted} Ví dụ: ECG khi chạy bộ, trước (Raw) và sau khi lọc.}
+    \end{column}
+  \end{columns}
+  \note{Mở đầu: nhiễu chuyển động là vấn đề lớn nhất của ECG đeo trên người.
+  Trước đây nhóm đã có bộ lọc chạy trên dữ liệu tự đo P02. Câu hỏi: nó có tổng quát không?}
+\end{frame}
+
+% =====================================================================
+\begin{frame}{Bộ dữ liệu GUDB (Glasgow University ECG Database)}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \begin{itemize}\setlength\itemsep{0.45em}
+        \item \textbf{25 người}, mỗi người \textbf{5 bài đo}, mỗi bài 2 phút
+        \item Tần số lấy mẫu: \textbf{250\,Hz}
+        \item 2 cách đo ECG:
+          \begin{itemize}
+            \item \textbf{Đai ngực} (chest strap)
+            \item \textbf{Dây điện cực} rời (Einthoven II)
+          \end{itemize}
+        \item Có \textbf{gia tốc kế 3 trục} gắn trên ngực
+        \item Có \textbf{nhãn R-peak chuẩn} do chuyên gia đánh dấu\\
+              {\small\color{muted}(229/250 bản ghi có nhãn)}
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \centering
+      \begin{tabular}{lc}
+        \toprule
+        \textbf{Bài đo} & \textbf{Mức vận động} \\
+        \midrule
+        Ngồi (sitting)        & rất thấp \\
+        Làm toán (maths)      & rất thấp \\
+        Đi bộ (walking)       & trung bình \\
+        Đạp tay (hand bike)   & trung bình \\
+        Chạy bộ (jogging)     & \textbf{rất cao} \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+  \end{columns}
+  \ychinh{GUDB có \emph{nhãn R-peak} và \emph{gia tốc kế} $\rightarrow$ cho phép đánh giá khách quan
+          và thử dùng gia tốc kế để lọc nhiễu.}
+\end{frame}
+
+% =====================================================================
+\section{Phương pháp}
+\begin{frame}{Bộ lọc 1: RLS thích nghi (Recursive Least Squares)}
+  \centering
+  \begin{tikzpicture}[>=Stealth, node distance=1.2cm and 1.6cm,
+      blk/.style={draw=accent,thick,rounded corners=3pt,minimum height=1cm,minimum width=2.6cm,align=center,fill=boxbg},
+      sum/.style={draw=ink,thick,circle,minimum size=0.7cm}]
+    \node (d) {ECG có nhiễu $d(n)$};
+    \node[blk, below=1.0cm of d] (lp) {Lọc thông thấp\\1.5\,Hz};
+    \node[blk, right=1.6cm of lp] (rls) {Bộ lọc RLS\\$M=32$ hệ số};
+    \node[sum] (s) at ([xshift=6.6cm]d.center) {$-$};
+    \node[right=1.0cm of s, align=center] (e) {\textbf{ECG sạch}\\$e(n)=d(n)-y(n)$};
+    \draw[->,thick] (d) -- (lp) node[midway,left]{\small tham chiếu $x(n)$};
+    \draw[->,thick] (lp) -- (rls);
+    \draw[->,thick] (rls) -| (s) node[pos=0.25,below]{\small nhiễu ước lượng $y(n)$};
+    \draw[->,thick] (d) -- (s);
+    \draw[->,thick] (s) -- (e);
+    \draw[->,thick,dashed,muted] (e.south) -- ++(0,-2.6) -| (rls.south) node[pos=0.25,below]{\small cập nhật trọng số theo sai số};
+  \end{tikzpicture}
+  \ychinh{RLS \emph{tự học} cách ước lượng nhiễu từ một tín hiệu tham chiếu rồi trừ nó đi.
+          Tham chiếu gốc = thành phần chậm ($<1.5$\,Hz) của chính ECG.}
+  \note{Giải thích trực quan: RLS giống như một người tự điều chỉnh liên tục để
+  đoán phần nhiễu, rồi trừ phần đoán đó khỏi ECG. lambda=1, M=32 như trên dữ liệu P02.}
+\end{frame}
+
+% =====================================================================
+\begin{frame}{Bộ lọc 2: Wavelet}
+  \centering
+  \begin{tikzpicture}[>=Stealth,
+      blk/.style={draw=cWav,thick,rounded corners=3pt,minimum height=1.1cm,text width=2.45cm,align=center,fill=cWav!10}]
+    \node[blk] (a) {Phân tách\\sym4, 7 mức};
+    \node[blk, right=0.6cm of a] (b) {Bỏ thành phần\\xấp xỉ ($<1$\,Hz)\\\small= trôi đường nền};
+    \node[blk, right=0.6cm of b] (c) {Ngưỡng mềm\\các hệ số chi tiết\\\small= nhiễu cao tần};
+    \node[blk, right=0.6cm of c] (d) {Tái tạo\\tín hiệu};
+    \draw[->,thick] (a) -- (b);
+    \draw[->,thick] (b) -- (c);
+    \draw[->,thick] (c) -- (d);
+  \end{tikzpicture}
+
+  \vspace{1.2em}
+  \begin{itemize}
+    \item Không cần tín hiệu tham chiếu, xử lý toàn bộ đoạn một lần.
+    \item Ngưỡng tự động: $T = \sigma\sqrt{2\ln N}$, với $\sigma$ ước lượng từ mức chi tiết cao nhất.
+  \end{itemize}
+  \ychinh{Wavelet tách ECG thành nhiều dải tần, \emph{xoá dải chứa nhiễu} rồi ghép lại.}
+\end{frame}
+
+% =====================================================================
+\begin{frame}{Điều chỉnh khi chuyển từ dữ liệu P02 sang GUDB}
+  \centering
+  \begin{tabular}{lll}
+    \toprule
+    & \textbf{P02 (tự đo)} & \textbf{GUDB} \\
+    \midrule
+    Tần số lấy mẫu      & 512\,Hz & 250\,Hz \\
+    Số mức Wavelet      & 8       & \textbf{7} \quad{\small\color{muted}(giữ dải bị loại là 0--1\,Hz)} \\
+    Đơn vị              & $\sim$\,mV & V $\rightarrow$ \textbf{đổi sang mV} \\
+    RLS                 & $M=32,\ \lambda=1$ & giữ nguyên \\
+    Lọc notch 50\,Hz    & không   & \textbf{tuỳ chọn} (xem phần kết quả) \\
+    \bottomrule
+  \end{tabular}
+  \ychinh{Thuật toán \emph{giữ nguyên}; chỉ đổi các tham số phụ thuộc tần số lấy mẫu và đơn vị.}
+  \note{Đổi đơn vị quan trọng vì RLS khởi tạo ma trận P = I/delta, phụ thuộc biên độ tín hiệu.}
+\end{frame}
+
+% =====================================================================
+\begin{frame}{Cách đánh giá: dùng nhãn R-peak của GUDB}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \textbf{\color{accent}1. Tương quan nhịp -- nhịp mẫu} {\small(chỉ số chính)}
+      \begin{itemize}
+        \item Cắt từng nhịp tim quanh R-peak chuẩn.
+        \item Lấy trung vị các nhịp làm \textbf{nhịp mẫu}.
+        \item Đo mức giống nhau (tương quan Pearson) của từng nhịp với nhịp mẫu.
+        \item Nhiễu càng ít $\rightarrow$ các nhịp càng giống nhau $\rightarrow$ \textbf{càng gần 1}.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \textbf{\color{accent}2. F1 phát hiện R-peak}
+      \begin{itemize}
+        \item Chạy một bộ phát hiện R-peak cố định trên tín hiệu.
+        \item So với nhãn chuẩn (sai lệch $\le 100$\,ms).
+        \item Kiểm tra bộ lọc \textbf{có làm mất nhịp tim} không.
+      \end{itemize}
+      \vspace{0.5em}
+      {\small\color{muted}Kurtosis/RMS (dùng cho P02) vẫn được tính nhưng không dùng để kết luận:
+       bản ghi “sạch” của GUDB vẫn còn trôi đường nền nên không làm chuẩn được.}
+    \end{column}
+  \end{columns}
+  \ychinh{Hai chỉ số bổ sung nhau: \emph{tín hiệu có sạch hơn không} và \emph{có làm hỏng nhịp tim không}.}
+\end{frame}
+
+% =====================================================================
+\section{Kết quả}
+\begin{frame}{Kết quả 1: RLS và Wavelet trên GUDB}
+  \centering
+  \includegraphics[width=0.92\textwidth]{figures/bars_templatecorr.pdf}\\[-0.2em]
+  {\scriptsize\color{muted}Trung bình 25 người, đã lọc notch 50\,Hz. Càng cao càng tốt.}
+  \ychinh{Cả hai bộ lọc đều cải thiện so với Raw ở mọi bài đo, rõ nhất khi \textbf{chạy bộ}
+          (vd. Einthoven II: 0.51 $\rightarrow$ 0.66). RLS nhỉnh hơn Wavelet ở phần lớn trường hợp.}
+\end{frame}
+
+% =====================================================================
+\begin{frame}{Phát hiện: nhiễu điện lưới 50\,Hz làm Wavelet mất nhịp tim}
+  \centering
+  \includegraphics[width=0.82\textwidth]{figures/mains_50hz.pdf}
+  \ychinh{Kênh dây điện cực bị nhiễu 50\,Hz rất mạnh. Wavelet (không notch) xoá luôn nhiều QRS.
+          Thêm \textbf{lọc notch 50\,Hz} trước khi lọc thì QRS được giữ lại.}
+  \note{Đường chấm là vị trí R-peak chuẩn. Ở hàng giữa, nhiều chỗ có R-peak nhưng sóng gần như biến mất.}
+\end{frame}
+
+% =====================================================================
+\begin{frame}{Lọc notch 50\,Hz khắc phục được vấn đề}
+  \begin{columns}[T]
+    \begin{column}{0.49\textwidth}
+      \centering\textbf{Không notch}\\
+      \includegraphics[width=\linewidth]{figures/bars_f1_nonotch.pdf}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \centering\textbf{Có notch 50\,Hz}\\
+      \includegraphics[width=\linewidth]{figures/bars_f1_notch.pdf}
+    \end{column}
+  \end{columns}
+  \ychinh{F1 của Wavelet khi đi bộ: \textbf{0.76 $\rightarrow$ 0.99}.
+          RLS không bị ảnh hưởng. $\Rightarrow$ Nên thêm bước notch vào pipeline.}
+\end{frame}
+
+% =====================================================================
+\section{Cải tiến bằng gia tốc kế}
+\begin{frame}{Ý tưởng: dùng gia tốc kế làm tham chiếu cho RLS}
+  \begin{itemize}\setlength\itemsep{0.5em}
+    \item Nhiễu chuyển động do \emph{cử động} gây ra $\rightarrow$ gia tốc kế “nhìn thấy” cử động.
+    \item Mở rộng RLS để nhận \textbf{nhiều tín hiệu tham chiếu} cùng lúc.
+  \end{itemize}
+  \vspace{0.4em}
+  \centering
+  \begin{tabular}{lll}
+    \toprule
+    \textbf{Biến thể} & \textbf{Tham chiếu} & \textbf{Khi nào dùng gia tốc kế} \\
+    \midrule
+    {\color{cRLS}\textbf{RLS gốc}}           & thông thấp 1.5\,Hz của ECG     & không \\
+    {\color{cAcc}\textbf{RLS-Acc}}           & 3 trục gia tốc                 & luôn luôn \\
+    {\color{cSyn}\textbf{RLS-AccSyn}}        & 3 trục gia tốc + thông thấp    & luôn luôn \\
+    {\color{cGate}\textbf{RLS-AccGated}}     & 3 trục gia tốc + thông thấp    & \textbf{chỉ khi vận động mạnh} \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{0.5em}
+  {\small\color{muted}Gia tốc được lọc dải 0.1--15\,Hz (bỏ trọng lực). Mỗi kênh $M=8$ hệ số, $\lambda=1$.
+   Tham số chọn trên 5 người đầu (subject 0--4).}
+\end{frame}
+
+% =====================================================================
+\begin{frame}{Kết quả 2: dùng gia tốc kế \emph{một mình} làm tín hiệu tệ hơn}
+  \centering
+  \includegraphics[width=0.92\textwidth]{figures/bars_acc_variants.pdf}
+  \ychinh{{\color{cAcc}\textbf{RLS-Acc}} kém hơn cả tín hiệu gốc, F1 khi chạy bộ (Einthoven II) chỉ còn 0.42.
+          {\color{cSyn}\textbf{RLS-AccSyn}} tốt hơn RLS gốc khi chạy bộ, nhưng kém hơn một chút ở các bài nhẹ.}
+\end{frame}
+
+% =====================================================================
+\begin{frame}{Tại sao gia tốc kế một mình không đủ?}
+  \begin{columns}[T]
+    \begin{column}{0.5\textwidth}
+      \textbf{\color{accent}Lý do 1:} gia tốc kế không “thấy” trôi đường nền do hô hấp\\[0.3em]
+      \includegraphics[width=\linewidth]{figures/example_acc.pdf}\\
+      {\scriptsize\color{muted}Bước nhảy đường nền (giây 33) vẫn còn trong RLS-Acc.}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \textbf{\color{accent}Lý do 2:} gia tốc kế thu cả \emph{nhịp đập của tim}\\[0.3em]
+      \includegraphics[width=\linewidth]{figures/acc_heartbeat.pdf}\\
+      {\scriptsize\color{muted}Lúc ngồi yên, gia tốc dao động theo từng nhịp tim
+       (chiếm tới 36\% biến thiên trục Y) $\rightarrow$ RLS trừ nhầm một phần ECG.}
+    \end{column}
+  \end{columns}
+  \ychinh{Gia tốc kế chỉ có ích khi \emph{cử động thực sự lớn}; lúc yên, nó chủ yếu mang tín hiệu tim và nhiễu cảm biến.}
+\end{frame}
+
+% =====================================================================
+\begin{frame}{Giải pháp: cổng vận động (motion gate)}
+  \begin{columns}[T]
+    \begin{column}{0.58\textwidth}
+      \includegraphics[width=\linewidth]{figures/motion_intensity.pdf}\\
+      {\scriptsize\color{muted}Mỗi chấm = 1 bản ghi. Trục dọc thang log.}
+    \end{column}
+    \begin{column}{0.4\textwidth}
+      \begin{enumerate}\setlength\itemsep{0.5em}
+        \item Tính \textbf{cường độ vận động}: RMS của gia tốc trong cửa sổ trượt 2\,s.
+        \item Nếu cường độ $> 4$ $\rightarrow$ \textbf{bật} kênh gia tốc.
+        \item Ngược lại $\rightarrow$ \textbf{tắt} (nhân với 0), RLS chỉ dùng tham chiếu thông thấp.
+        \item Làm mượt cổng trong 1\,s để chuyển êm.
+      \end{enumerate}
+    \end{column}
+  \end{columns}
+  \ychinh{Ngưỡng 4 tách rõ \emph{chạy bộ} khỏi các bài khác. Thực tế cổng bật 91\% thời gian khi chạy bộ, $\approx$\,0\% ở các bài còn lại.}
+\end{frame}
+
+% =====================================================================
+\begin{frame}{Kết quả 3: cổng vận động giữ lợi ích, bỏ tác hại}
+  \centering
+  \includegraphics[width=0.8\textwidth]{figures/diff_vs_rls.pdf}\\[-0.1em]
+  {\scriptsize\color{muted}Chênh lệch tương quan nhịp -- nhịp mẫu so với RLS gốc (trên 0 = tốt hơn), gộp 2 kênh.}
+
+  \vspace{0.3em}
+  \begin{tabular}{lccc}
+    \toprule
+    So với RLS gốc (229 bản ghi) & Tốt hơn & Kém hơn & Trung bình \\
+    \midrule
+    {\color{cSyn}\textbf{RLS-AccSyn}}   & 34 & \textbf{78} & $+0.000$ \\
+    {\color{cGate}\textbf{RLS-AccGated}} & 30 & 21 & $\mathbf{+0.003}$ \\
+    \bottomrule
+  \end{tabular}
+\end{frame}
+
+% =====================================================================
+\begin{frame}{Kiểm tra trên người \emph{chưa dùng} để chọn tham số}
+  \begin{columns}[T]
+    \begin{column}{0.55\textwidth}
+      \centering
+      {\small Subject 5--24 (20 người), tương quan nhịp -- nhịp mẫu}\\[0.4em]
+      \begin{tabular}{lccc}
+        \toprule
+        Bài đo & {\color{cRLS}RLS gốc} & {\color{cSyn}AccSyn} & {\color{cGate}AccGated} \\
+        \midrule
+        Ngồi      & 0.987 & 0.982 & \textbf{0.988} \\
+        Làm toán  & 0.971 & 0.968 & \textbf{0.973} \\
+        Đi bộ     & \textbf{0.903} & 0.901 & 0.902 \\
+        Đạp tay   & \textbf{0.925} & 0.923 & 0.923 \\
+        Chạy bộ   & 0.726 & \textbf{0.747} & 0.746 \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \begin{itemize}\setlength\itemsep{0.6em}
+        \item Xu hướng \textbf{lặp lại} trên nhóm người mới $\rightarrow$ kết quả không phải do “học thuộc”.
+        \item Chạy bộ: \up\ \textbf{+0.020}.
+        \item Bài nhẹ: ngang RLS gốc.
+        \item F1 phát hiện R-peak: ngang hoặc nhỉnh hơn RLS gốc ở mọi bài.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+  \ychinh{Lưu ý trung thực: ở bài nhẹ cổng \emph{tắt}, phần chênh nhỏ ($\approx$\,0.001--0.003) đến từ bậc lọc
+          ($M=8$ thay vì 32), \emph{không} phải từ gia tốc kế. Đóng góp thật của gia tốc kế nằm ở bài chạy bộ.}
+\end{frame}
+
+% =====================================================================
+\section{Kết luận}
+\begin{frame}{Tổng hợp}
+  \centering
+  {\small Trung bình 229 bản ghi có nhãn (đã notch 50\,Hz)}\\[0.4em]
+  \begin{tabular}{lccc}
+    \toprule
+    \textbf{Phương pháp} & \textbf{Tương quan (tất cả)} & \textbf{Tương quan (chạy bộ)} & \textbf{F1 R-peak} \\
+    \midrule
+    {\color{cRaw}\textbf{Raw}}            & 0.877 & 0.648 & 0.971 \\
+    {\color{cRLS}\textbf{RLS gốc}}        & 0.917 & 0.733 & 0.970 \\
+    {\color{cWav}\textbf{Wavelet}}        & 0.908 & 0.719 & 0.967 \\
+    {\color{cAcc}\textbf{RLS-Acc}}        & 0.828 & 0.631 & 0.804 \\
+    {\color{cSyn}\textbf{RLS-AccSyn}}     & 0.917 & \textbf{0.752} & 0.971 \\
+    {\color{cGate}\textbf{RLS-AccGated}}  & \textbf{0.920} & 0.751 & 0.971 \\
+    \bottomrule
+  \end{tabular}
+  \ychinh{\textbf{RLS-AccGated} tốt nhất tổng thể: giữ được lợi ích khi chạy bộ mà không làm xấu các bài nhẹ.}
+\end{frame}
+
+% =====================================================================
+\begin{frame}{Kết luận}
+  \begin{enumerate}\setlength\itemsep{0.8em}
+    \item Bộ lọc RLS và Wavelet của nhóm \textbf{tổng quát tốt} sang dữ liệu công khai 25 người;
+          RLS ổn định hơn Wavelet.
+    \item Cần thêm \textbf{lọc notch 50\,Hz}: không có nó, Wavelet làm mất nhịp tim trên kênh dây điện cực.
+    \item Gia tốc kế \textbf{không thay thế được} tham chiếu đường nền: dùng một mình làm tín hiệu tệ hơn.
+    \item Gia tốc kế \textbf{chỉ có ích khi vận động mạnh} $\rightarrow$ \textbf{cổng vận động} là cách dùng hợp lý:
+          tốt nhất tổng thể, cải thiện $\approx$\,+0.02 khi chạy bộ.
+  \end{enumerate}
+\end{frame}
+
+% =====================================================================
+\begin{frame}{Hạn chế và hướng phát triển}
+  \begin{columns}[T]
+    \begin{column}{0.48\textwidth}
+      \textbf{\color{bad}Hạn chế}
+      \begin{itemize}\setlength\itemsep{0.4em}
+        \item Mức cải thiện của cổng vận động \textbf{nhỏ} ($\approx$\,0.02) và chỉ ở bài chạy bộ.
+        \item Kênh Einthoven II khi chạy bộ chỉ có \textbf{9/25} bản ghi có nhãn.
+        \item Ngưỡng cổng (= 4) phụ thuộc \textbf{đơn vị gia tốc kế} của GUDB.
+        \item Chưa kiểm định thống kê (vd. Wilcoxon).
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.48\textwidth}
+      \textbf{\color{good}Hướng phát triển}
+      \begin{itemize}\setlength\itemsep{0.4em}
+        \item Áp dụng cổng vận động cho dữ liệu P02 (có pha nghỉ/vận động rõ ràng).
+        \item Cổng mềm (tăng dần) thay vì bật/tắt.
+        \item Tự động chọn ngưỡng theo thiết bị.
+        \item Thêm kiểm định thống kê theo cặp.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\begin{frame}
+  \centering\vfill
+  {\Huge\color{accent}\textbf{Cảm ơn thầy cô và các bạn đã lắng nghe!}}\\[1em]
+  {\large\color{muted}Hỏi \& đáp}
+  \vfill
+\end{frame}
+
+% =====================================================================
+\appendix
+\begin{frame}{Phụ lục: tái tạo kết quả}
+  \small
+  \textbf{Mã nguồn} (thư mục project):
+  \begin{itemize}
+    \item \texttt{src/gudb\_loader.py} -- tải và đọc GUDB (cache tại \texttt{dataset/GUDB/})
+    \item \texttt{src/filters.py} -- RLS, Wavelet, RLS đa tham chiếu, cổng vận động
+    \item \texttt{src/gudb\_metrics.py} -- phát hiện R-peak, F1, tương quan nhịp mẫu
+    \item \texttt{evaluate\_gudb.py} -- đánh giá toàn bộ; \texttt{main\_gudb.py} -- vẽ 1 bản ghi
+    \item \texttt{report\_slides/make\_figures.py} -- sinh lại toàn bộ hình trong slide
+  \end{itemize}
+  \vspace{0.5em}
+  \textbf{Lệnh chạy}
+  \begin{itemize}
+    \item \texttt{python evaluate\_gudb.py -{}-notch 50 -{}-out gudb\_evaluation\_results\_notch50.csv}
+    \item \texttt{python report\_slides/make\_figures.py}
+  \end{itemize}
+  \vspace{0.5em}
+  \textbf{Tham số}: RLS gốc $M=32,\lambda=1$, tham chiếu thông thấp 1.5\,Hz;
+  Wavelet sym4, 7 mức; RLS gia tốc $M=8$/kênh, $\lambda=1$, gia tốc lọc 0.1--15\,Hz;
+  cổng: cửa sổ 2\,s, ngưỡng 4, làm mượt 1\,s; notch 50\,Hz, $Q=30$.
+\end{frame}
+
+\end{document}
